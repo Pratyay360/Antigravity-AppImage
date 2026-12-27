@@ -1,6 +1,7 @@
 [tools]
 action-validator = "latest"
 actionlint = "latest"
+shellcheck = "latest"
 
 [settings]
 experimental = true

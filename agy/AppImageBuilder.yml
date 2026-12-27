@@ -5,9 +5,9 @@ AppDir:
   app_info:
     id: antigravity
     name: AntiGravity
-    icon: code
+    icon: antigravity
     version: ${APP_VERSION}
-    exec: usr/bin/antigravity-ide
+    exec: usr/bin/antigravity
     exec_args: $@
 
   apt:

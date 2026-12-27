@@ -1,0 +1,19 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=AntiGravity
+GenericName=AntiGravity
+Comment=Code Editing. Redefined.
+Exec=antigravity --unity-launch %F
+Icon=antigravity
+Categories=TextEditor;Development;Agents;
+StartupWMClass=Code
+StartupNotify=true
+Keywords=antigravity;Google;AntiGravity;
+MimeType=text/plain;inode/directory;application/x-code-workspace;
+Actions=new-empty-window;
+
+[Desktop Action new-empty-window]
+Name=New Empty Window
+Exec=antigravity --new-window %F
+Icon=antigravity

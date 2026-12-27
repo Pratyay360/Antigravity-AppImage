@@ -1,11 +1,11 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=AntiGravity
-GenericName=AntiGravity
+Name=AntiGravity IDE
+GenericName=AntiGravity IDE
 Comment=Code Editing. Redefined.
 Exec=antigravity-ide --unity-launch %F
-Icon=code
+Icon=antigravity-ide
 Categories=TextEditor;Development;IDE;
 StartupWMClass=Code
 StartupNotify=true
@@ -16,4 +16,4 @@ Actions=new-empty-window;
 [Desktop Action new-empty-window]
 Name=New Empty Window
 Exec=antigravity-ide --new-window %F
-Icon=code
+Icon=antigravity-ide

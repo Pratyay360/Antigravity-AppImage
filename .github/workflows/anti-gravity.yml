@@ -22,7 +22,7 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl jq wget imagemagick libfuse2
+          sudo apt-get install -y curl jq wget imagemagick libfuse3 zsync
 
       - name: Fetch Latest Release and Download
         id: fetch
@@ -81,6 +81,7 @@ jobs:
       - name: Build AppImage
         env:
           APPIMAGE_EXTRACT_AND_RUN: 1
+          UPDATE_INFORMATION: "gh-releases-zsync|Pratyay360|Antigravity-AppImage|nightly-*|AntiGravity-x86_64.AppImage.zsync"
         run: |
           ./linuxdeploy-x86_64.AppImage \
             --appdir AppDir \
@@ -91,11 +92,20 @@ jobs:
 
           mv AntiGravity-*.AppImage AntiGravity-x86_64.AppImage
 
+      - name: Generate zsync files
+        run: |
+          rm -f ./*.zsync
+          for f in ./*.AppImage; do
+            [ -e "$f" ] || continue
+            zsyncmake -u "https://github.com/Pratyay360/Antigravity-AppImage/releases/download/nightly-${{ steps.fetch.outputs.release_tag }}/$(basename "$f")" "$f"
+          done
+          ls -la ./*.AppImage*
+
       - name: Upload Artifact
         uses: actions/upload-artifact@main
         with:
           name: AntiGravity-Linux-x86_64
-          path: AntiGravity-x86_64.AppImage
+          path: ./*.AppImage*
           retention-days: 7
 
       - name: Create GitHub Release
@@ -103,7 +113,6 @@ jobs:
         with:
           tag_name: "nightly-${{ steps.fetch.outputs.release_tag }}"
           name: "AntiGravity Nightly ${{ steps.fetch.outputs.release_tag }}"
-          prerelease: false
-          files: AntiGravity-x86_64.AppImage
+          files: ./*.AppImage*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

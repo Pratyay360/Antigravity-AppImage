@@ -31,7 +31,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y jq libfuse2 imagemagick
+          sudo apt-get install -y jq libfuse3 imagemagick zsync
 
       - name: Resolve latest AntiGravity release
         id: release_info
@@ -101,11 +101,13 @@ jobs:
         if: steps.check.outputs.skip == 'false'
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
+          UPDATE_INFORMATION: "gh-releases-zsync|Pratyay360|Antigravity-AppImage|latest|Antigravity-x86_64.AppImage.zsync"
         run: |
           wget -q -O linuxdeploy.AppImage \
             "https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage"
           chmod +x linuxdeploy.AppImage
 
+          export UPDATE_INFORMATION
           ./linuxdeploy.AppImage \
             --appdir AppDir \
             --desktop-file "AppDir/$APP_ID.desktop" \
@@ -114,6 +116,16 @@ jobs:
             --output appimage
 
           mv ./*-x86_64.AppImage "$APP_SHORT_NAME-x86_64.AppImage"
+
+      - name: Generate zsync files
+        if: steps.check.outputs.skip == 'false'
+        run: |
+          rm -f ./*.zsync
+          for f in ./*.AppImage; do
+            [ -e "$f" ] || continue
+            zsyncmake -u "https://github.com/Pratyay360/Antigravity-AppImage/releases/download/${{ steps.release_info.outputs.version }}/$(basename "$f")" "$f"
+          done
+          ls -la ./*.AppImage*
 
       - name: Release
         if: steps.check.outputs.skip == 'false'
@@ -124,4 +136,4 @@ jobs:
           name: "${{ env.APP_NAME }} ${{ steps.release_info.outputs.version }}"
           tag_name: ${{ steps.release_info.outputs.version }}
           prerelease: false
-          files: "${{ env.APP_SHORT_NAME }}-x86_64.AppImage"
+          files: "${{ env.APP_SHORT_NAME }}-x86_64.AppImage*"
