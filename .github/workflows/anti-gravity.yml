@@ -98,7 +98,15 @@ jobs:
             --custom-apprun custom-AppRun \
             --output appimage
 
-          mv AntiGravity-*.AppImage AntiGravity-x86_64.AppImage
+          if [ ! -f AntiGravity-x86_64.AppImage ]; then
+            shopt -s nullglob
+            candidates=(AntiGravity-*.AppImage)
+            if [ "${#candidates[@]}" -ne 1 ]; then
+              echo "Error: expected one AppImage to rename, found ${#candidates[@]}" >&2
+              exit 1
+            fi
+            mv "${candidates[0]}" AntiGravity-x86_64.AppImage
+          fi
 
       - name: Generate zsync files
         run: |

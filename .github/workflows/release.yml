@@ -119,7 +119,15 @@ jobs:
             --custom-apprun custom-AppRun \
             --output appimage
 
-          mv ./*-x86_64.AppImage "$APP_SHORT_NAME-x86_64.AppImage"
+          if [ ! -f "$APP_SHORT_NAME-x86_64.AppImage" ]; then
+            shopt -s nullglob
+            candidates=(./*-x86_64.AppImage)
+            if [ "${#candidates[@]}" -ne 1 ]; then
+              echo "Error: expected one AppImage to rename, found ${#candidates[@]}" >&2
+              exit 1
+            fi
+            mv "${candidates[0]}" "$APP_SHORT_NAME-x86_64.AppImage"
+          fi
 
       - name: Generate zsync files
         if: steps.check.outputs.skip == 'false'
