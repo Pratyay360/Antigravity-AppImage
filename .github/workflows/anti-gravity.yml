@@ -22,7 +22,7 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl jq wget imagemagick libfuse3 zsync
+          sudo apt-get install -y curl jq wget imagemagick libfuse2 zsync
 
       - name: Fetch Latest Release and Download
         id: fetch

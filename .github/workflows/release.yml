@@ -31,7 +31,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y jq libfuse3 imagemagick zsync
+          sudo apt-get install -y jq libfuse2 imagemagick zsync
 
       - name: Resolve latest AntiGravity release
         id: release_info
