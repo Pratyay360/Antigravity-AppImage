@@ -1,35 +1,39 @@
-<h2 align="center">Visual Studio Code AppImage</h2>
-<p align="center">Unofficial / Community provided Visual Studio Code AppImage - stable release</p>
+<h2 align="center">Antigravity AppImages</h2>
+<p align="center">Unofficial community-built AppImages for <strong>Antigravity</strong> and <strong>Antigravity IDE</strong>.</p>
 
-[![VSCode AppImage release](https://github.com/valicm/VSCode-AppImage/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/valicm/VSCode-AppImage/actions/workflows/release.yml)
+## Downloads
 
-## Get Started
+- **Antigravity**: nightly AppImage builds published as `nightly-YYYY.MM.DD` releases (`AntiGravity-x86_64.AppImage`).
+- **Antigravity-IDE**: versioned AppImage builds published as version-tagged releases (`Antigravity-IDE-x86_64.AppImage`).
 
-#### [Download the latest stable release](https://github.com/valicm/VSCode-AppImage/releases/latest)
-- stable release only
-- supports update of the AppImage
+See the [Releases](../../releases) page for both.
 
-### Executing
-#### File Manager
-Double-click the `*.AppImage` file and you are done!
+## Running
 
-> In normal cases, the above method should work, but in some cases you 
-> need mark file as executable. You can do this using File manager -> right click > Properties > Allow Execution,
-> or by terminal issuing command `chmod +x VSCode-*.AppImage`
-
-#### AppImageLauncher
-Use AppImageLauncher for better desktop integration ==> [download AppImageLauncher](https://github.com/TheAssassin/AppImageLauncher)
-
-#### Terminal
 ```bash
-chmod +x VSCode-*.AppImage
-./VSCode-*.AppImage
+chmod +x AntiGravity-x86_64.AppImage
+./AntiGravity-x86_64.AppImage
 ```
 
-#### Official source code
-The official source code of the Visual Studio Code is available at links provided
-https://github.com/microsoft/vscode
+```bash
+chmod +x Antigravity-IDE-x86_64.AppImage
+./Antigravity-IDE-x86_64.AppImage
+```
 
-#### Build
-The AppImage is built from .tar.gz Visual Studio Code package by GitHub Continuous Integration using this
-bash script https://github.com/valicm/appimage-bash.
+You can also double-click the AppImage in your file manager, or use [AppImageLauncher](https://github.com/TheAssassin/AppImageLauncher) for desktop integration.
+
+## What gets built
+
+- `.github/workflows/anti-gravity.yml` — builds the **Antigravity** AppImage from the latest stable Linux release feed.
+- `.github/workflows/release.yml` — builds the **Antigravity-IDE** AppImage from the latest IDE release metadata.
+
+Both workflows run on a schedule and can also be triggered manually via `workflow_dispatch`.
+
+## Build locally
+
+```bash
+./.github/script/antigravity.sh      # builds AntiGravity-x86_64.AppImage
+./.github/script/antigravity-ide.sh  # builds Antigravity-IDE-x86_64.AppImage
+```
+
+Dependencies: `curl`, `jq`, `wget`, ImageMagick (`convert`), and `zsync`. `linuxdeploy` is downloaded automatically if not present.

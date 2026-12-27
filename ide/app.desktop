@@ -1,15 +1,15 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=AntiGravity IDE
-GenericName=AntiGravity IDE
+Name=Antigravity-IDE
+GenericName=Antigravity-IDE
 Comment=Code Editing. Redefined.
 Exec=antigravity-ide --unity-launch %F
 Icon=antigravity-ide
 Categories=TextEditor;Development;IDE;
 StartupWMClass=Code
 StartupNotify=true
-Keywords=antigravity;Google Ide;AntiGravity;
+Keywords=antigravity;Antigravity-IDE;Google Ide;AntiGravity;
 MimeType=text/plain;inode/directory;application/x-code-workspace;
 Actions=new-empty-window;
 

@@ -4,7 +4,7 @@ AppDir:
   path: ./AppDir
   app_info:
     id: antigravity-ide
-    name: AntiGravity Ide
+    name: Antigravity-IDE
     icon: code
     version: ${APP_VERSION}
     exec: usr/bin/antigravity-ide

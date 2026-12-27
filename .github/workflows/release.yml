@@ -1,4 +1,4 @@
-name: Build AppImage
+name: Build Antigravity-IDE AppImage
 on:
   workflow_dispatch:
   schedule:
@@ -16,24 +16,24 @@ permissions:
 env:
   METADATA_URL: https://antigravity-ide-auto-updater-974169037036.us-central1.run.app/releases
   APP_ID: antigravity-ide
-  APP_SHORT_NAME: Antigravity
-  APP_NAME: Antigravity IDE
+  APP_SHORT_NAME: Antigravity-IDE
+  APP_NAME: Antigravity-IDE
 
 jobs:
   build:
-    name: AntiGravity AppImage
+    name: Antigravity-IDE AppImage
     runs-on: ubuntu-latest
     env:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@main
+      - uses: actions/checkout@v4
 
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y jq libfuse2 imagemagick zsync
 
-      - name: Resolve latest AntiGravity release
+      - name: Resolve latest Antigravity-IDE release
         id: release_info
         run: |
           metadata="$(curl -fsSL "$METADATA_URL")"
@@ -59,10 +59,10 @@ jobs:
           version="${{ steps.release_info.outputs.version }}"
           execution_id="${{ steps.release_info.outputs.execution_id }}"
           package_url="https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/${version}-${execution_id}/linux-x64/Antigravity%20IDE.tar.gz"
-          wget -O antigravity.tar.gz "$package_url"
+          wget -O antigravity-ide.tar.gz "$package_url"
           # Create AppDir before extracting into it
           mkdir -p AppDir
-          tar -xzf antigravity.tar.gz --strip-components=1 -C AppDir/
+          tar -xzf antigravity-ide.tar.gz --strip-components=1 -C AppDir/
 
       - name: Prepare AppDir structure
         if: steps.check.outputs.skip == 'false'
@@ -101,7 +101,7 @@ jobs:
         if: steps.check.outputs.skip == 'false'
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
-          UPDATE_INFORMATION: "gh-releases-zsync|Pratyay360|Antigravity-AppImage|latest|Antigravity-x86_64.AppImage.zsync"
+          UPDATE_INFORMATION: "gh-releases-zsync|Pratyay360|Antigravity-AppImage|latest|Antigravity-IDE-x86_64.AppImage.zsync"
         run: |
           wget -q -O linuxdeploy.AppImage \
             "https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage"
@@ -129,11 +129,12 @@ jobs:
 
       - name: Release
         if: steps.check.outputs.skip == 'false'
-        uses: softprops/action-gh-release@master
+        uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           name: "${{ env.APP_NAME }} ${{ steps.release_info.outputs.version }}"
           tag_name: ${{ steps.release_info.outputs.version }}
           prerelease: false
+          make_latest: true
           files: "${{ env.APP_SHORT_NAME }}-x86_64.AppImage*"

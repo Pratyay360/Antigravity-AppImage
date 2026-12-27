@@ -1,4 +1,4 @@
-name: Build AntiGravity- appimage
+name: Build Antigravity AppImage
 
 on:
   workflow_dispatch:
@@ -16,12 +16,12 @@ permissions:
 
 jobs:
   build:
-    name: Package AppImage
+    name: Antigravity AppImage
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@main
+        uses: actions/checkout@v4
 
       - name: Install Build Dependencies
         run: |
@@ -106,17 +106,19 @@ jobs:
           ls -la ./*.AppImage*
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@main
+        uses: actions/upload-artifact@v4
         with:
           name: AntiGravity-Linux-x86_64
           path: ./*.AppImage*
           retention-days: 7
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@master
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: "nightly-${{ steps.fetch.outputs.release_tag }}"
           name: "AntiGravity Nightly ${{ steps.fetch.outputs.release_tag }}"
+          prerelease: true
+          make_latest: false
           files: ./*.AppImage*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
