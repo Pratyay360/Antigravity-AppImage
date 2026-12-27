@@ -126,11 +126,11 @@ jobs:
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
+        if: steps.check.outputs.skip == 'false'
         with:
-          tag_name: "nightly-${{ steps.fetch.outputs.release_tag }}"
-          name: "AntiGravity Nightly ${{ steps.fetch.outputs.release_tag }}"
-          prerelease: true
-          make_latest: false
-          files: ./*.AppImage*
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: "Antigravity ${{ steps.release_info.outputs.version }}"
+          tag_name: ${{ steps.release_info.outputs.version }}
+          prerelease: false
+          update_release: true
+          make_latest: true
+          files: "${{ env.APP_SHORT_NAME }}*.AppImage*"

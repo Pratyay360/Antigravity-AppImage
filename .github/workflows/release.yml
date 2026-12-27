@@ -143,10 +143,11 @@ jobs:
         if: steps.check.outputs.skip == 'false'
         uses: softprops/action-gh-release@v2
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         with:
-          name: "${{ env.APP_NAME }} ${{ steps.release_info.outputs.version }}"
+          name: "Antigravity ${{ steps.release_info.outputs.version }}"
           tag_name: ${{ steps.release_info.outputs.version }}
           prerelease: false
           make_latest: true
-          files: "${{ env.APP_SHORT_NAME }}-x86_64.AppImage*"
+          update_release: true
+          files: "${{ env.APP_SHORT_NAME }}*.AppImage*"
