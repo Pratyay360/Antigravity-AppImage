@@ -89,16 +89,17 @@ APPRUN
 chmod +x "$workdir/custom-AppRun"
 
 linuxdeploy="${LINUXDEPLOY:-}"
-if [ -z "$linuxdeploy" ]; then
-  if command -v linuxdeploy-x86_64.AppImage >/dev/null 2>&1; then
-    linuxdeploy="$(command -v linuxdeploy-x86_64.AppImage)"
-  else
-    echo "==> Downloading linuxdeploy..."
-    wget -q -O "$workdir/linuxdeploy.AppImage" \
-      "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage"
-    chmod +x "$workdir/linuxdeploy.AppImage"
-    linuxdeploy="$workdir/linuxdeploy.AppImage"
-  fi
+if [ -n "$linuxdeploy" ]; then
+  linuxdeploy="$(readlink -f "$linuxdeploy")"
+elif command -v linuxdeploy-x86_64.AppImage >/dev/null 2>&1; then
+  linuxdeploy="$(command -v linuxdeploy-x86_64.AppImage)"
+else
+  echo "==> Downloading linuxdeploy..."
+  mkdir -p "$workdir/tools"
+  wget -q -O "$workdir/tools/linuxdeploy.AppImage" \
+    "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage"
+  chmod +x "$workdir/tools/linuxdeploy.AppImage"
+  linuxdeploy="$workdir/tools/linuxdeploy.AppImage"
 fi
 
 echo "==> Building AppImage..."

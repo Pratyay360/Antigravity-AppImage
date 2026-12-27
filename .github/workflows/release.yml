@@ -1,4 +1,5 @@
 name: Build Antigravity-IDE AppImage
+
 on:
   workflow_dispatch:
   schedule:
@@ -19,7 +20,6 @@ concurrency:
 
 env:
   METADATA_URL: https://antigravity-ide-auto-updater-974169037036.us-central1.run.app/releases
-  APP_ID: antigravity-ide
   APP_SHORT_NAME: Antigravity-IDE
   APP_NAME: Antigravity-IDE
 
@@ -35,7 +35,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y jq libfuse2 imagemagick zsync
+          sudo apt-get install -y curl jq wget libfuse2 imagemagick zsync
 
       - name: Resolve latest Antigravity-IDE release
         id: release_info
@@ -43,111 +43,63 @@ jobs:
           metadata="$(curl -fsSL "$METADATA_URL")"
           version="$(echo "$metadata" | jq -r '.[0].version')"
           execution_id="$(echo "$metadata" | jq -r '.[0].execution_id')"
+          if [ -z "$version" ] || [ "$version" = "null" ] || [ -z "$execution_id" ] || [ "$execution_id" = "null" ]; then
+            echo "Error: failed to resolve Antigravity-IDE release metadata" >&2
+            exit 1
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "execution_id=$execution_id" >> "$GITHUB_OUTPUT"
 
-      - name: Check if release already exists
+      - name: Check if release assets already exist
         id: check
         run: |
           version="${{ steps.release_info.outputs.version }}"
-          if gh release view "$version" --repo "$GITHUB_REPOSITORY" &>/dev/null; then
+          appimage="${APP_SHORT_NAME}-x86_64.AppImage"
+          assets="$(gh release view "$version" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)"
+          if echo "$assets" | grep -qx "$appimage" && echo "$assets" | grep -qx "${appimage}.zsync"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "Release $version already exists — skipping."
+            echo "Release $version already has $appimage and ${appimage}.zsync — skipping."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Download and extract upstream package
-        if: steps.check.outputs.skip == 'false'
-        run: |
-          version="${{ steps.release_info.outputs.version }}"
-          execution_id="${{ steps.release_info.outputs.execution_id }}"
-          package_url="https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/${version}-${execution_id}/linux-x64/Antigravity%20IDE.tar.gz"
-          wget -O antigravity-ide.tar.gz "$package_url"
-          # Create AppDir before extracting into it
-          mkdir -p AppDir
-          tar -xzf antigravity-ide.tar.gz --strip-components=1 -C AppDir/
-
-      - name: Prepare AppDir structure
-        if: steps.check.outputs.skip == 'false'
-        run: |
-          # Use imagemagick to grab and resize an icon from the bundle,
-          # or generate a placeholder if none is found
-          icon_src="$(find AppDir -maxdepth 2 -name '*.png' | head -1)"
-          if [ -n "$icon_src" ]; then
-            convert "$icon_src" -resize 256x256 "AppDir/$APP_ID.png"
-          else
-            convert -size 256x256 xc:royalblue \
-              -fill white -gravity center -pointsize 48 -annotate 0 "AG" \
-              "AppDir/$APP_ID.png"
-          fi
-
-          # .desktop file — required by linuxdeploy
-          cat > "AppDir/$APP_ID.desktop" << EOF
-          [Desktop Entry]
-          Name=$APP_NAME
-          Exec=$APP_ID %F
-          Icon=$APP_ID
-          Type=Application
-          Categories=Development;IDE;TextEditor;
-          StartupNotify=true
-          EOF
-
-          # AppRun is the AppImage entry point — must not share a name with the real binary
-          cat > custom-AppRun << 'APPRUN'
-          #!/bin/bash
-          HERE="$(dirname "$(readlink -f "$0")")"
-          exec "$HERE/antigravity-ide" "$@"
-          APPRUN
-          chmod +x custom-AppRun
-
-      - name: Build AppImage
+      - name: Build Antigravity-IDE AppImage
         if: steps.check.outputs.skip == 'false'
         env:
-          APPIMAGE_EXTRACT_AND_RUN: "1"
+          APP_VERSION: ${{ steps.release_info.outputs.version }}
+          EXECUTION_ID: ${{ steps.release_info.outputs.execution_id }}
+          OUT_NAME: ${{ env.APP_SHORT_NAME }}-x86_64.AppImage
           UPDATE_INFORMATION: "gh-releases-zsync|Pratyay360|Antigravity-AppImage|latest|Antigravity-IDE-x86_64.AppImage.zsync"
-        run: |
-          wget -q -O linuxdeploy.AppImage \
-            "https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage"
-          chmod +x linuxdeploy.AppImage
+        run: ./.github/script/antigravity-ide.sh
 
-          export UPDATE_INFORMATION
-          ./linuxdeploy.AppImage \
-            --appdir AppDir \
-            --desktop-file "AppDir/$APP_ID.desktop" \
-            --icon-file "AppDir/$APP_ID.png" \
-            --custom-apprun custom-AppRun \
-            --output appimage
-
-          if [ ! -f "$APP_SHORT_NAME-x86_64.AppImage" ]; then
-            shopt -s nullglob
-            candidates=(./*-x86_64.AppImage)
-            if [ "${#candidates[@]}" -ne 1 ]; then
-              echo "Error: expected one AppImage to rename, found ${#candidates[@]}" >&2
-              exit 1
-            fi
-            mv "${candidates[0]}" "$APP_SHORT_NAME-x86_64.AppImage"
-          fi
-
-      - name: Generate zsync files
+      - name: Generate zsync file
         if: steps.check.outputs.skip == 'false'
         run: |
-          rm -f ./*.zsync
-          for f in ./*.AppImage; do
-            [ -e "$f" ] || continue
-            zsyncmake -u "https://github.com/Pratyay360/Antigravity-AppImage/releases/download/${{ steps.release_info.outputs.version }}/$(basename "$f")" "$f"
-          done
-          ls -la ./*.AppImage*
+          appimage="${APP_SHORT_NAME}-x86_64.AppImage"
+          rm -f "./${appimage}.zsync"
+          zsyncmake -u "https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ steps.release_info.outputs.version }}/${appimage}" "./${appimage}"
+          ls -lh "./${appimage}"*
+
+      - name: Upload Artifact
+        if: steps.check.outputs.skip == 'false'
+        uses: actions/upload-artifact@main
+        with:
+          name: Antigravity-IDE-Linux-x86_64
+          path: |
+            ./Antigravity-IDE-x86_64.AppImage
+            ./Antigravity-IDE-x86_64.AppImage.zsync
+          retention-days: 7
 
       - name: Release
         if: steps.check.outputs.skip == 'false'
         uses: softprops/action-gh-release@v2
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          name: "Antigravity ${{ steps.release_info.outputs.version }}"
+          name: "${{ env.APP_NAME }} ${{ steps.release_info.outputs.version }}"
           tag_name: ${{ steps.release_info.outputs.version }}
           prerelease: false
           make_latest: true
-          update_release: true
-          files: "${{ env.APP_SHORT_NAME }}*.AppImage*"
+          files: |
+            ./Antigravity-IDE-x86_64.AppImage
+            ./Antigravity-IDE-x86_64.AppImage.zsync

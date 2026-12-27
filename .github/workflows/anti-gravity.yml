@@ -8,7 +8,6 @@ on:
     branches:
       - "main"
 
-
 permissions:
   contents: write
   actions: write
@@ -17,6 +16,9 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  APP_OUT_NAME: AntiGravity-x86_64.AppImage
 
 jobs:
   build:
@@ -30,107 +32,39 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl jq wget imagemagick libfuse2 zsync
+          sudo apt-get install -y curl jq wget imagemagick libfuse2 zsync python3
 
-      - name: Fetch Latest Release and Download
-        id: fetch
-        run: |
-          echo "==> Fetching latest release URL..."
-          TARBALL_URL=$(curl -s https://antigravity-auto-updater-974169037036.us-central1.run.app/api/update/linux-x64/stable/latest | jq -r ".url")
-
-          if [ -z "$TARBALL_URL" ] || [ "$TARBALL_URL" == "null" ]; then
-            echo "Error: Failed to fetch URL from API."
-            exit 1
-          fi
-
-          echo "==> Downloading tarball..."
-          wget -q -O antigravity.tar.gz "$TARBALL_URL"
-
-          # Generate a date-based tag so scheduled cron builds create unique releases
-          echo "release_tag=$(date +'%Y.%m.%d')" >> "$GITHUB_OUTPUT"
-
-      - name: Prepare AppDir Structure
-        run: |
-          echo "==> Creating AppDir directories..."
-          mkdir -p AppDir/usr/bin
-
-          echo "==> Extracting application files..."
-          tar -xzf antigravity.tar.gz -C AppDir/usr/bin/ --strip-components=1
-
-          echo "==> Creating .desktop file..."
-          cat > AppDir/antigravity.desktop << 'EOF'
-          [Desktop Entry]
-          Name=AntiGravity
-          Exec=antigravity %U
-          Icon=antigravity
-          Type=Application
-          Categories=Development;IDE;Utility;
-          StartupNotify=true
-          EOF
-
-          echo "==> Generating Application Icon..."
-          convert -size 256x256 xc:royalblue \
-            -fill white -gravity center -pointsize 48 -annotate 0 "AG" \
-            AppDir/antigravity.png
-
-          echo "==> Creating Custom AppRun..."
-          cat > custom-AppRun << 'EOF'
-          #!/bin/bash
-          HERE="$(dirname "$(readlink -f "$0")")"
-          exec "$HERE/usr/bin/antigravity" "$@"
-          EOF
-          chmod +x custom-AppRun
-
-      - name: Download linuxdeploy
-        run: |
-          wget -q -O linuxdeploy-x86_64.AppImage "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage"
-          chmod +x linuxdeploy-x86_64.AppImage
-
-      - name: Build AppImage
+      - name: Build Antigravity AppImage
+        id: build
         env:
-          APPIMAGE_EXTRACT_AND_RUN: 1
+          OUT_NAME: ${{ env.APP_OUT_NAME }}
           UPDATE_INFORMATION: "gh-releases-zsync|Pratyay360|Antigravity-AppImage|nightly-*|AntiGravity-x86_64.AppImage.zsync"
-        run: |
-          ./linuxdeploy-x86_64.AppImage \
-            --appdir AppDir \
-            --desktop-file AppDir/antigravity.desktop \
-            --icon-file AppDir/antigravity.png \
-            --custom-apprun custom-AppRun \
-            --output appimage
+        run: ./.github/script/antigravity.sh
 
-          if [ ! -f AntiGravity-x86_64.AppImage ]; then
-            shopt -s nullglob
-            candidates=(AntiGravity-*.AppImage)
-            if [ "${#candidates[@]}" -ne 1 ]; then
-              echo "Error: expected one AppImage to rename, found ${#candidates[@]}" >&2
-              exit 1
-            fi
-            mv "${candidates[0]}" AntiGravity-x86_64.AppImage
-          fi
-
-      - name: Generate zsync files
+      - name: Generate zsync file
         run: |
-          rm -f ./*.zsync
-          for f in ./*.AppImage; do
-            [ -e "$f" ] || continue
-            zsyncmake -u "https://github.com/Pratyay360/Antigravity-AppImage/releases/download/nightly-${{ steps.fetch.outputs.release_tag }}/$(basename "$f")" "$f"
-          done
-          ls -la ./*.AppImage*
+          rm -f "./${APP_OUT_NAME}.zsync"
+          zsyncmake -u "https://github.com/${GITHUB_REPOSITORY}/releases/download/nightly-${{ steps.build.outputs.release_tag }}/${APP_OUT_NAME}" "./${APP_OUT_NAME}"
+          ls -lh "./${APP_OUT_NAME}"*
 
       - name: Upload Artifact
         uses: actions/upload-artifact@main
         with:
           name: AntiGravity-Linux-x86_64
-          path: ./*.AppImage*
+          path: |
+            ./AntiGravity-x86_64.AppImage
+            ./AntiGravity-x86_64.AppImage.zsync
           retention-days: 7
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
-        if: steps.check.outputs.skip == 'false'
         with:
-          name: "Antigravity ${{ steps.release_info.outputs.version }}"
-          tag_name: ${{ steps.release_info.outputs.version }}
-          prerelease: false
-          update_release: true
-          make_latest: true
-          files: "${{ env.APP_SHORT_NAME }}*.AppImage*"
+          tag_name: "nightly-${{ steps.build.outputs.release_tag }}"
+          name: "AntiGravity Nightly ${{ steps.build.outputs.release_tag }}"
+          prerelease: true
+          make_latest: false
+          files: |
+            ./AntiGravity-x86_64.AppImage
+            ./AntiGravity-x86_64.AppImage.zsync
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
