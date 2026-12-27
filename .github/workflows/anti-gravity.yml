@@ -14,6 +14,10 @@ permissions:
   actions: write
   artifact-metadata: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Antigravity AppImage

@@ -13,6 +13,10 @@ permissions:
   actions: write
   id-token: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   METADATA_URL: https://antigravity-ide-auto-updater-974169037036.us-central1.run.app/releases
   APP_ID: antigravity-ide
