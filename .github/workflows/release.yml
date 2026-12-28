@@ -50,21 +50,20 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "execution_id=$execution_id" >> "$GITHUB_OUTPUT"
 
-      - name: Check if release assets already exist
-        id: check
-        run: |
-          version="${{ steps.release_info.outputs.version }}"
-          appimage="${APP_SHORT_NAME}-x86_64.AppImage"
-          assets="$(gh release view "$version" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)"
-          if echo "$assets" | grep -qx "$appimage" && echo "$assets" | grep -qx "${appimage}.zsync"; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "Release $version already has $appimage and ${appimage}.zsync — skipping."
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
+      # - name: Check if release assets already exist
+      #   id: check
+      #   run: |
+      #     version="${{ steps.release_info.outputs.version }}"
+      #     appimage="${APP_SHORT_NAME}-x86_64.AppImage"
+      #     assets="$(gh release view "$version" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)"
+      #     if echo "$assets" | grep -qx "$appimage" && echo "$assets" | grep -qx "${appimage}.zsync"; then
+      #       echo "skip=true" >> "$GITHUB_OUTPUT"
+      #       echo "Release $version already has $appimage and ${appimage}.zsync — skipping."
+      #     else
+      #       echo "skip=false" >> "$GITHUB_OUTPUT"
+      #     fi
 
       - name: Build Antigravity-IDE AppImage
-        if: steps.check.outputs.skip == 'false'
         env:
           APP_VERSION: ${{ steps.release_info.outputs.version }}
           EXECUTION_ID: ${{ steps.release_info.outputs.execution_id }}
@@ -73,7 +72,6 @@ jobs:
         run: ./.github/script/antigravity-ide.sh
 
       - name: Generate zsync file
-        if: steps.check.outputs.skip == 'false'
         run: |
           appimage="${APP_SHORT_NAME}-x86_64.AppImage"
           rm -f "./${appimage}.zsync"
@@ -81,25 +79,21 @@ jobs:
           ls -lh "./${appimage}"*
 
       - name: Upload Artifact
-        if: steps.check.outputs.skip == 'false'
         uses: actions/upload-artifact@main
         with:
           name: Antigravity-IDE-Linux-x86_64
           path: |
             ./Antigravity-IDE-x86_64.AppImage
             ./Antigravity-IDE-x86_64.AppImage.zsync
-          retention-days: 7
 
       - name: Release
-        if: steps.check.outputs.skip == 'false'
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:
           name: "Antigravity"
-          tag_name: latest
+          tag_name: "latest"
           overwrite_files: true
-          draft: false
           files: |
             ./Antigravity-IDE-x86_64.AppImage
             ./Antigravity-IDE-x86_64.AppImage.zsync
