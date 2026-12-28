@@ -98,7 +98,7 @@ jobs:
         with:
           name: "Antigravity"
           tag_name: latest
-          update_existing: true
+          overwrite_files: true
           draft: false
           files: |
             ./Antigravity-IDE-x86_64.AppImage

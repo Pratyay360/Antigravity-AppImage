@@ -61,9 +61,9 @@ jobs:
         with:
           tag_name: "latest"
           name: "AntiGravity"
-          update_existing: true
+          overwrite_files: true
           files: |
             ./AntiGravity-x86_64.AppImage
             ./AntiGravity-x86_64.AppImage.zsync
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
