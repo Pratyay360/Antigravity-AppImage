@@ -59,10 +59,9 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: "nightly-${{ steps.build.outputs.release_tag }}"
-          name: "AntiGravity Nightly ${{ steps.build.outputs.release_tag }}"
-          prerelease: true
-          make_latest: false
+          tag_name: "latest"
+          name: "AntiGravity"
+          update_existing: true
           files: |
             ./AntiGravity-x86_64.AppImage
             ./AntiGravity-x86_64.AppImage.zsync

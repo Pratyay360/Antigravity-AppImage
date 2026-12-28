@@ -1,4 +1,4 @@
-name: Build Antigravity-IDE AppImage
+name: "Build Antigravity-IDE AppImage"
 
 on:
   workflow_dispatch:
@@ -94,12 +94,12 @@ jobs:
         if: steps.check.outputs.skip == 'false'
         uses: softprops/action-gh-release@v2
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         with:
-          name: "${{ env.APP_NAME }} ${{ steps.release_info.outputs.version }}"
-          tag_name: ${{ steps.release_info.outputs.version }}
-          prerelease: false
-          make_latest: true
+          name: "Antigravity"
+          tag_name: latest
+          update_existing: true
+          draft: false
           files: |
             ./Antigravity-IDE-x86_64.AppImage
             ./Antigravity-IDE-x86_64.AppImage.zsync
