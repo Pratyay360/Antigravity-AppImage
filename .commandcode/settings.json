@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Shell(jj:*)"
-    ],
-    "deny": [],
-    "defaultMode": "default"
-  }
-}
